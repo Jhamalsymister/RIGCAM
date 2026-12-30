@@ -1,0 +1,42 @@
+name: Build Windows x64
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  windows-x64:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build web assets (relative paths for Electron)
+        run: npx vite build --base=./
+
+      - name: Install Electron packager tooling
+        run: npm install --no-save electron electron-builder
+
+      - name: Package Windows x64 (.exe)
+        run: npx electron-builder --win --x64 --config electron-builder.yml
+
+      - name: Upload Windows x64 executables
+        uses: actions/upload-artifact@v4
+        with:
+          name: RIGCAM-Windows-x64
+          path: |
+            release/*.exe
+          if-no-files-found: error
